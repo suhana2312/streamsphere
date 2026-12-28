@@ -1,0 +1,194 @@
+{
+  "info": {
+    "name": "StreamSphere API v1",
+    "_postman_id": "streamsphere-v1-collection",
+    "description": "Complete Postman v2.1 collection for StreamSphere OTT Platform (Assessment 13).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "contentId", "value": "" },
+    { "key": "sessionId", "value": "" },
+    { "key": "playbackToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Viewer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.success) {",
+                  "  pm.collectionVariables.set('accessToken', j.data.tokens.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', j.data.tokens.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"viewer@streamsphere.example\",\"password\":\"StreamSphere#2026!\",\"deviceKey\":\"postman-device\"}"
+            }
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/refresh",
+            "body": { "mode": "raw", "raw": "{\"refreshToken\":\"{{refreshToken}}\"}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "Browse Catalog",
+          "request": { "method": "GET", "url": "{{baseUrl}}/catalog?page=1&limit=12" }
+        },
+        {
+          "name": "Get Categories",
+          "request": { "method": "GET", "url": "{{baseUrl}}/catalog/categories" }
+        },
+        {
+          "name": "Get Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/analytics/recommendations?limit=6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Playback & Security",
+      "item": [
+        {
+          "name": "Authorize Playback",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j.success) {",
+                  "  pm.collectionVariables.set('sessionId', j.data.sessionId);",
+                  "  pm.collectionVariables.set('playbackToken', j.data.playbackToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/playback/authorize",
+            "body": { "mode": "raw", "raw": "{\"contentId\":\"{{contentId}}\",\"deviceKey\":\"postman-device\"}" }
+          }
+        },
+        {
+          "name": "Verify Playback Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/playback/verify-token",
+            "body": { "mode": "raw", "raw": "{\"token\":\"{{playbackToken}}\"}" }
+          }
+        },
+        {
+          "name": "Heartbeat Progress Sync",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/playback/sessions/{{sessionId}}/heartbeat",
+            "body": { "mode": "raw", "raw": "{\"positionSeconds\":120,\"durationSeconds\":3600}" }
+          }
+        },
+        {
+          "name": "End Playback Session",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/playback/sessions/{{sessionId}}/end"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "item": [
+        { "name": "List Plans", "request": { "method": "GET", "url": "{{baseUrl}}/subscriptions/plans" } },
+        {
+          "name": "Sandbox Checkout (Premium)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/subscriptions/checkout",
+            "body": { "mode": "raw", "raw": "{\"planCode\":\"premium\"}" }
+          }
+        },
+        {
+          "name": "Cancel Subscription",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/subscriptions/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Playlists & Watch History",
+      "item": [
+        {
+          "name": "List Playlists",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/playlists"
+          }
+        },
+        {
+          "name": "Get Watch History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/watch-history"
+          }
+        }
+      ]
+    }
+  ]
+}

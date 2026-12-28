@@ -1,0 +1,263 @@
+openapi: 3.1.0
+info:
+  title: StreamSphere Core REST API
+  version: 1.0.0
+  description: |
+    Core business API for StreamSphere — OTT video catalog, media uploads, idempotent transcoding
+    jobs, server-side playback entitlements, signed URLs, subscriptions, playlists, and watch history.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local development
+  - url: https://api.streamsphere.example/api/v1
+    description: Production behind Nginx HTTPS reverse proxy
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiSuccess:
+      type: object
+      properties:
+        success: { type: boolean, const: true }
+        requestId: { type: string }
+        data: {}
+        meta: { type: object }
+    ApiError:
+      type: object
+      properties:
+        success: { type: boolean, const: false }
+        requestId: { type: string }
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register viewer account and assign Free Explorer entitlement
+      responses:
+        "201": { description: Account created with JWT & refresh token pair }
+        "409": { description: Email already in use }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user and register device
+      responses:
+        "200": { description: Authenticated with token pair }
+        "401": { description: Invalid credentials }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate refresh token with replay reuse detection
+      responses:
+        "200": { description: New access & refresh token pair }
+        "401": { description: Token reused or expired; family revoked }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Revoke refresh token(s)
+      responses:
+        "200": { description: Logged out }
+  /auth/me:
+    get:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Get current profile, active subscription, and registered devices
+      responses:
+        "200": { description: User profile }
+  /catalog:
+    get:
+      tags: [Catalog]
+      summary: Search, filter, and paginate published catalog titles
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string } }
+        - { name: plan, in: query, schema: { type: string, enum: [free, basic, premium] } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 12 } }
+      responses:
+        "200": { description: Paginated catalog list }
+    post:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Create draft content title (content_editor / admin)
+      responses:
+        "201": { description: Created draft title with metadata v1 snapshot }
+        "403": { description: Insufficient role }
+  /catalog/{idOrSlug}:
+    get:
+      tags: [Catalog]
+      summary: Get title details, renditions, and viewer watch progress
+      responses:
+        "200": { description: Content title detail }
+        "404": { description: Not found }
+  /catalog/{id}/publish:
+    post:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Publish title (requires at least one ready media asset)
+      responses:
+        "200": { description: Published }
+        "409": { description: No ready media asset }
+  /assets/uploads/initiate:
+    post:
+      tags: [Uploads & Assets]
+      security: [{ bearerAuth: [] }]
+      summary: Initiate idempotent presigned upload with MIME & size validation
+      responses:
+        "201": { description: Presigned upload target created }
+        "400": { description: Unsupported MIME type or file too large }
+  /assets/{assetId}/complete:
+    post:
+      tags: [Uploads & Assets]
+      security: [{ bearerAuth: [] }]
+      summary: Mark upload complete and enqueue idempotent processing job
+      responses:
+        "200": { description: Processing job enqueued/dispatched }
+  /jobs:
+    get:
+      tags: [Processing Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: List transcoding/media processing jobs
+      responses:
+        "200": { description: Job list }
+    post:
+      tags: [Processing Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Create idempotent media processing job
+      responses:
+        "201": { description: Created job }
+        "200": { description: Idempotent replay returned existing job }
+  /jobs/{jobId}/retry:
+    post:
+      tags: [Processing Jobs]
+      security: [{ bearerAuth: [] }]
+      summary: Controlled manual retry of failed or dead_letter job (media_ops / admin)
+      responses:
+        "200": { description: Job requeued }
+        "409": { description: Invalid job state }
+  /jobs/webhook/callback:
+    post:
+      tags: [Processing Jobs]
+      summary: HMAC-signed, idempotent worker completion webhook
+      responses:
+        "200": { description: Event processed or deduplicated }
+        "401": { description: Invalid HMAC signature or stale timestamp }
+  /playback/authorize:
+    post:
+      tags: [Playback]
+      security: [{ bearerAuth: [] }]
+      summary: Authorize playback, enforce subscription & concurrent device limit, issue signed token
+      responses:
+        "201": { description: Authorized session + short-lived signed playback URL }
+        "403": { description: Subscription expired, plan upgrade required, or device revoked }
+        "429": { description: Concurrent device limit exceeded }
+  /playback/verify-token:
+    post:
+      tags: [Playback]
+      summary: Server-side CDN/token validation blocking expired subscriptions and revoked JTIs
+      responses:
+        "200": { description: Token valid and entitled }
+        "401": { description: Token invalid, expired, or revoked }
+        "403": { description: Subscription expired; replay blocked }
+  /playback/sessions/{sessionId}/heartbeat:
+    post:
+      tags: [Playback]
+      security: [{ bearerAuth: [] }]
+      summary: Sync progress, re-verify entitlement, extend session, and rotate short-lived token
+      responses:
+        "200": { description: Progress updated and token refreshed }
+        "403": { description: Session or subscription expired }
+  /playback/sessions/{sessionId}/end:
+    post:
+      tags: [Playback]
+      security: [{ bearerAuth: [] }]
+      summary: End session and blacklist token JTI against replay
+      responses:
+        "200": { description: Session ended }
+  /subscriptions/plans:
+    get:
+      tags: [Subscriptions]
+      summary: List active subscription plans
+      responses:
+        "200": { description: Plan list }
+  /subscriptions/me:
+    get:
+      tags: [Subscriptions]
+      security: [{ bearerAuth: [] }]
+      summary: Current user subscription & active entitlements
+      responses:
+        "200": { description: Subscription state }
+  /subscriptions/checkout:
+    post:
+      tags: [Subscriptions]
+      security: [{ bearerAuth: [] }]
+      summary: Upgrade/change plan via sandbox payment adapter
+      responses:
+        "201": { description: Subscription & entitlement updated atomically }
+  /subscriptions/cancel:
+    post:
+      tags: [Subscriptions]
+      security: [{ bearerAuth: [] }]
+      summary: Cancel subscription and immediately revoke active playback tokens
+      responses:
+        "200": { description: Canceled }
+  /subscriptions/webhook:
+    post:
+      tags: [Subscriptions]
+      summary: HMAC-verified idempotent payment webhook receiver
+      responses:
+        "200": { description: Processed or deduplicated }
+  /playlists:
+    get:
+      tags: [Playlists]
+      security: [{ bearerAuth: [] }]
+      summary: List authenticated user's playlists
+      responses:
+        "200": { description: Playlists with items }
+    post:
+      tags: [Playlists]
+      security: [{ bearerAuth: [] }]
+      summary: Create playlist
+      responses:
+        "201": { description: Created }
+  /playlists/{id}/items:
+    post:
+      tags: [Playlists]
+      security: [{ bearerAuth: [] }]
+      summary: Add title to user-owned playlist
+      responses:
+        "201": { description: Item added }
+  /watch-history:
+    get:
+      tags: [Watch History]
+      security: [{ bearerAuth: [] }]
+      summary: Fetch user watch progress and history
+      responses:
+        "200": { description: Viewing progress list }
+    put:
+      tags: [Watch History]
+      security: [{ bearerAuth: [] }]
+      summary: Upsert watch progress position
+      responses:
+        "200": { description: Progress saved }
+  /analytics/recommendations:
+    get:
+      tags: [Analytics]
+      summary: Personalized recommendations proxied from FastAPI (cold-start & degraded fallback safe)
+      responses:
+        "200": { description: Ranked recommendations }
+  /analytics/summary:
+    get:
+      tags: [Analytics]
+      security: [{ bearerAuth: [] }]
+      summary: Operational counts summary for staff dashboard
+      responses:
+        "200": { description: Summary metrics }

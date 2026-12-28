@@ -1,0 +1,7 @@
+# Code Owners for Protected Branches (Assessment 10)
+* @streamsphere-leads
+/db/migrations/ @database-reviewers @security-reviewers
+/apps/api/src/modules/playback/ @security-reviewers
+/apps/api/src/modules/auth/ @security-reviewers
+/infra/ @platform-ops
+/.github/ @platform-ops

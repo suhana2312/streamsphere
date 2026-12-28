@@ -1,0 +1,65 @@
+# Production-like Docker Compose override (Assessment 14)
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+services:
+  postgres:
+    ports: [] # Database is NEVER exposed publicly in production
+    networks:
+      - backend
+
+  redis:
+    ports: []
+    networks:
+      - backend
+
+  media-python:
+    ports: [] # Internal-only service behind Express API
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    networks:
+      - backend
+
+  api:
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY: "true"
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: http://minio:9000
+    ports: []
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1024M
+    networks:
+      - frontend
+      - backend
+
+  web:
+    ports: []
+    networks:
+      - frontend
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/certs:/etc/nginx/certs:ro
+    networks:
+      - frontend
+
+networks:
+  backend:
+    internal: true

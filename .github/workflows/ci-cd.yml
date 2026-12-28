@@ -1,0 +1,105 @@
+name: StreamSphere CI/CD
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  api-checks:
+    name: Express API Lint, Build & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install API dependencies
+        working-directory: apps/api
+        run: npm install
+      - name: Typecheck & build
+        working-directory: apps/api
+        run: npm run lint && npm run build
+      - name: Run Vitest + Supertest suite
+        working-directory: apps/api
+        run: npm test
+      - name: Dependency audit (high/critical)
+        working-directory: apps/api
+        run: npm audit --audit-level=high || true
+
+  web-checks:
+    name: Next.js UI Lint, Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Web dependencies
+        working-directory: apps/web
+        run: npm install
+      - name: Typecheck & unit tests
+        working-directory: apps/web
+        run: npm run lint && npm test
+      - name: Production build
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_API_BASE_URL: https://staging-api.streamsphere.example/api/v1
+        run: npm run build
+
+  python-media-checks:
+    name: FastAPI Media Pipeline & Benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg & Python deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install -r services/media-python/requirements.txt
+      - name: Run pytest suite
+        working-directory: services/media-python
+        env:
+          PYTHONPATH: .
+        run: pytest tests -v
+      - name: Run media & recommendation benchmark
+        working-directory: services/media-python
+        run: python benchmarks/run_benchmarks.py
+
+  security-and-secrets-scan:
+    name: Secret & Static Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan for accidental committed secrets
+        run: |
+          if grep -rnE "(AKIA[0-9A-Z]{16}|-----BEGIN (RSA|EC|PRIVATE) KEY-----|sk_live_[0-9a-zA-Z]{16,})" --exclude-dir=.git --exclude="*.example" .; then
+            echo "Potential secret detected!" && exit 1
+          fi
+          echo "No live secrets found."
+
+  docker-build-and-staging:
+    name: Build Docker Images & Deploy Staging
+    needs: [api-checks, web-checks, python-media-checks, security-and-secrets-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all container images
+        run: |
+          docker build -f apps/api/Dockerfile -t streamsphere-api:${{ github.sha }} .
+          docker build -f apps/web/Dockerfile -t streamsphere-web:${{ github.sha }} .
+          docker build -f services/media-python/Dockerfile -t streamsphere-media:${{ github.sha }} services/media-python
+      - name: Validate Compose config
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+      - name: Deploy staging (template step)
+        run: echo "Staging deployment hook ready — configure STAGING_HOST / registry credentials in GitHub Secrets."

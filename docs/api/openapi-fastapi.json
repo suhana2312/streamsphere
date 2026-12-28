@@ -1,0 +1,818 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "StreamSphere Media Processing & Recommendations Service",
+    "description": "Bounded Python/FastAPI service responsible for media validation, metadata extraction, thumbnail generation, idempotent transcoding orchestration, personalized ranking, and viewing analytics.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "Healthz",
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Healthz Healthz Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Readyz",
+        "operationId": "readyz_readyz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Readyz Readyz Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/jobs": {
+      "post": {
+        "summary": "Submit Media Job",
+        "operationId": "submit_media_job_api_v1_media_jobs_post",
+        "parameters": [
+          {
+            "name": "x-internal-service-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Service-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaJobResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recommendations": {
+      "post": {
+        "summary": "Get Recommendations",
+        "operationId": "get_recommendations_api_v1_recommendations_post",
+        "parameters": [
+          {
+            "name": "x-internal-service-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Service-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/viewing": {
+      "post": {
+        "summary": "Get Viewing Analytics",
+        "operationId": "get_viewing_analytics_api_v1_analytics_viewing_post",
+        "parameters": [
+          {
+            "name": "x-internal-service-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Service-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewingAnalyticsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewingAnalyticsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CatalogItemIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type",
+            "default": "movie"
+          },
+          "release_year": {
+            "type": "integer",
+            "title": "Release Year",
+            "default": 2025
+          },
+          "required_plan_code": {
+            "type": "string",
+            "title": "Required Plan Code",
+            "default": "free"
+          },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured",
+            "default": false
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "category_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Category Slugs"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Seconds",
+            "default": 3600
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "title"
+        ],
+        "title": "CatalogItemIn"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MediaJobRequest": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 4,
+            "title": "Job Id"
+          },
+          "asset_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 4,
+            "title": "Asset Id"
+          },
+          "storage_key": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Storage Key"
+          },
+          "mime_type": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Mime Type"
+          },
+          "file_size_bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "File Size Bytes"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 6,
+            "title": "Idempotency Key"
+          },
+          "profiles": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "480p",
+                "720p",
+                "1080p",
+                "4k",
+                "hls_master"
+              ]
+            },
+            "type": "array",
+            "title": "Profiles"
+          },
+          "callback_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Callback Url"
+          },
+          "title_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Label"
+          },
+          "simulate_failure": {
+            "type": "boolean",
+            "title": "Simulate Failure",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "asset_id",
+          "storage_key",
+          "mime_type",
+          "file_size_bytes",
+          "idempotency_key"
+        ],
+        "title": "MediaJobRequest"
+      },
+      "MediaJobResponse": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "jobId": {
+            "type": "string",
+            "title": "Jobid"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "title": "Idempotencykey"
+          },
+          "idempotentReplay": {
+            "type": "boolean",
+            "title": "Idempotentreplay",
+            "default": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "dead_letter"
+            ],
+            "title": "Status"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "ffmpeg",
+              "synthetic_sandbox"
+            ],
+            "title": "Engine"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          },
+          "thumbnails": {
+            "items": {
+              "$ref": "#/components/schemas/ThumbnailOut"
+            },
+            "type": "array",
+            "title": "Thumbnails"
+          },
+          "renditions": {
+            "items": {
+              "$ref": "#/components/schemas/RenditionOut"
+            },
+            "type": "array",
+            "title": "Renditions"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "default": 1
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "jobId",
+          "idempotencyKey",
+          "status",
+          "engine"
+        ],
+        "title": "MediaJobResponse"
+      },
+      "RecommendationItemOut": {
+        "properties": {
+          "content_id": {
+            "type": "string",
+            "title": "Content Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content_id",
+          "title",
+          "score",
+          "reason"
+        ],
+        "title": "RecommendationItemOut"
+      },
+      "RecommendationRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "User Id"
+          },
+          "catalog": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItemIn"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Catalog"
+          },
+          "watch_history": {
+            "items": {
+              "$ref": "#/components/schemas/WatchHistoryItemIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Watch History"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 6
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "catalog"
+        ],
+        "title": "RecommendationRequest"
+      },
+      "RecommendationResponse": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "personalized_hybrid",
+              "cold_start_popular"
+            ],
+            "title": "Strategy"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "analytics": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Analytics"
+          },
+          "computed_ms": {
+            "type": "number",
+            "title": "Computed Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "strategy",
+          "items",
+          "analytics",
+          "computed_ms"
+        ],
+        "title": "RecommendationResponse"
+      },
+      "RenditionOut": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "storage_key": {
+            "type": "string",
+            "title": "Storage Key"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "mp4",
+              "webm",
+              "hls"
+            ],
+            "title": "Format"
+          },
+          "bitrate_kbps": {
+            "type": "integer",
+            "title": "Bitrate Kbps"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "file_size_bytes": {
+            "type": "integer",
+            "title": "File Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "storage_key",
+          "format",
+          "bitrate_kbps",
+          "width",
+          "height",
+          "file_size_bytes"
+        ],
+        "title": "RenditionOut"
+      },
+      "ThumbnailOut": {
+        "properties": {
+          "storage_key": {
+            "type": "string",
+            "title": "Storage Key"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "timestamp_seconds": {
+            "type": "number",
+            "title": "Timestamp Seconds"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "storage_key",
+          "width",
+          "height",
+          "timestamp_seconds",
+          "engine",
+          "sha256"
+        ],
+        "title": "ThumbnailOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ViewingAnalyticsRequest": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/WatchHistoryItemIn"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Events"
+          },
+          "catalog": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItemIn"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Catalog"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events"
+        ],
+        "title": "ViewingAnalyticsRequest"
+      },
+      "ViewingAnalyticsResponse": {
+        "properties": {
+          "total_sessions": {
+            "type": "integer",
+            "title": "Total Sessions"
+          },
+          "total_watch_minutes": {
+            "type": "number",
+            "title": "Total Watch Minutes"
+          },
+          "average_completion_pct": {
+            "type": "number",
+            "title": "Average Completion Pct"
+          },
+          "completion_rate_pct": {
+            "type": "number",
+            "title": "Completion Rate Pct"
+          },
+          "top_categories": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Top Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_sessions",
+          "total_watch_minutes",
+          "average_completion_pct",
+          "completion_rate_pct",
+          "top_categories"
+        ],
+        "title": "ViewingAnalyticsResponse"
+      },
+      "WatchHistoryItemIn": {
+        "properties": {
+          "content_id": {
+            "type": "string",
+            "title": "Content Id"
+          },
+          "position_seconds": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Position Seconds",
+            "default": 0
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Seconds",
+            "default": 3600
+          },
+          "completed": {
+            "type": "boolean",
+            "title": "Completed",
+            "default": false
+          },
+          "completion_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Completion Pct",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "content_id"
+        ],
+        "title": "WatchHistoryItemIn"
+      }
+    }
+  }
+}
