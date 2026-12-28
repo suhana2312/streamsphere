@@ -35,7 +35,8 @@ export function createApp() {
     app.set('trust proxy', 1);
   }
 
-  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  const helmetFn = ((helmet as unknown as { default?: typeof helmet }).default ?? helmet) as typeof helmet;
+  app.use(helmetFn({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(
     cors({
       origin: env.CORS_ORIGIN.split(',').map((s) => s.trim()),
@@ -57,7 +58,8 @@ export function createApp() {
   app.use(requestContext);
 
   // Rate limit auth endpoints strictly
-  const authLimiter = rateLimit({
+  const rateLimitFn = ((rateLimit as unknown as { default?: typeof rateLimit }).default ?? rateLimit) as typeof rateLimit;
+  const authLimiter = rateLimitFn({
     windowMs: 60_000,
     max: env.NODE_ENV === 'test' ? 500 : 30,
     standardHeaders: true,
@@ -103,6 +105,8 @@ export function createApp() {
   // OpenAPI / Swagger UI (Assessment 13)
   const openApiCandidates = [
     path.resolve(__dirname, '../../../docs/api/openapi-express.yaml'),
+    path.resolve(__dirname, '../openapi-express.yaml'),
+    path.resolve(process.cwd(), 'openapi-express.yaml'),
     path.resolve(process.cwd(), 'docs/api/openapi-express.yaml'),
     path.resolve(process.cwd(), '../../docs/api/openapi-express.yaml'),
   ];

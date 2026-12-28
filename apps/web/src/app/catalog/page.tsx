@@ -92,7 +92,6 @@ export default function CatalogPage() {
           <option value="movie">Movies</option>
           <option value="series">Series</option>
           <option value="documentary">Documentaries</option>
-          <option value="animation">Animation</option>
           <option value="short">Shorts</option>
         </select>
 
