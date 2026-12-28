@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Project 14 — StreamSphere Complete Project Report</title>
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm 14mm;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Inter, Roboto, Arial, sans-serif;
+    color: #1e293b;
+    background: #ffffff;
+    margin: 0;
+    padding: 0;
+    font-size: 9.5pt;
+    line-height: 1.45;
+  }
+  /* Cover Page */
+  .cover {
+    background: linear-gradient(135deg, #090b10 0%, #11192c 60%, #1e293b 100%);
+    color: #f8fafc;
+    padding: 46px 38px 40px 38px;
+    border-radius: 10px;
+    border-top: 6px solid #e50914;
+    margin-bottom: 18px;
+    page-break-after: always;
+    min-height: 910px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .kicker {
+    font-size: 9pt;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #f5b942;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .cover h1 {
+    font-size: 36pt;
+    margin: 0 0 8px 0;
+    letter-spacing: -0.5px;
+    color: #ffffff;
+  }
+  .cover .subtitle {
+    font-size: 14pt;
+    color: #cbd5e1;
+    margin: 0 0 28px 0;
+    font-weight: 400;
+  }
+  .cover-grid {
+    display: table;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 10px;
+    margin: 22px -10px;
+  }
+  .cover-card {
+    display: table-cell;
+    width: 50%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px;
+    padding: 12px 14px;
+    vertical-align: top;
+  }
+  .cover-card .lbl {
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+    margin-bottom: 3px;
+  }
+  .cover-card .val {
+    font-size: 8.4pt;
+    font-weight: 600;
+    color: #ffffff;
+    overflow-wrap: anywhere;
+  }
+  .cover-card a { color: #93c5fd; text-decoration: none; }
+  .cover-meta {
+    border-top: 1px solid rgba(255,255,255,0.15);
+    padding-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5pt;
+    color: #cbd5e1;
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .pill-ok { background: #dcfce7; color: #166534; }
+  .pill-info { background: #dbeafe; color: #1e40af; }
+  .pill-warn { background: #fef3c7; color: #92400e; }
+  .pill-dark { background: #e2e8f0; color: #0f172a; }
+  .pill-red { background: #fee2e2; color: #991b1b; }
+
+  h2 {
+    font-size: 12.8pt;
+    color: #0f172a;
+    border-bottom: 2px solid #e50914;
+    padding-bottom: 3px;
+    margin: 13px 0 7px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9.8pt;
+    color: #1e3a8a;
+    margin: 9px 0 4px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 3px 0 6px 0; }
+  ul { margin: 3px 0 6px 18px; padding: 0; }
+  li { margin-bottom: 2px; font-size: 8.6pt; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0 9px 0;
+    font-size: 7.9pt;
+    page-break-inside: auto;
+  }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th {
+    background: #0f172a;
+    color: #f8fafc;
+    text-align: left;
+    padding: 4.5px 7px;
+    font-weight: 600;
+    border: 1px solid #0f172a;
+  }
+  td {
+    padding: 3.8px 7px;
+    border: 1px solid #cbd5e1;
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 8pt;
+    color: #0f172a;
+  }
+  .kpi-row {
+    display: table;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 8px;
+    margin: 6px -8px 12px -8px;
+  }
+  .kpi {
+    display: table-cell;
+    width: 25%;
+    border: 1px solid #cbd5e1;
+    border-top: 3px solid #e50914;
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: #f8fafc;
+  }
+  .kpi .num { font-size: 16pt; font-weight: 800; color: #0f172a; }
+  .kpi .desc { font-size: 7.5pt; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
+  .callout {
+    border-left: 4px solid #1e3a8a;
+    background: #eff6ff;
+    padding: 9px 12px;
+    border-radius: 4px;
+    margin: 8px 0 12px 0;
+    font-size: 8.6pt;
+    page-break-inside: avoid;
+  }
+  .callout-sec {
+    border-left-color: #dc2626;
+    background: #fef2f2;
+  }
+  .arch-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    padding: 12px;
+    margin: 8px 0 12px 0;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- ==================== COVER PAGE ==================== -->
+<div class="cover">
+  <div>
+    <div class="kicker">Technical Skills Evaluation Cohort • Project 14 Submission Report</div>
+    <h1>StreamSphere</h1>
+    <div class="subtitle">Video Content, Playback Entitlements &amp; Subscription Platform<br/><span style="font-size:11pt;color:#94a3b8;">Media &amp; Entertainment / OTT Streaming • Advanced / Very Difficult</span></div>
+
+    <div class="cover-grid">
+      <div class="cover-card">
+        <div class="lbl">Live Frontend (Next.js 15 App Router)</div>
+        <div class="val"><a href="https://streamsphere-web-delta.vercel.app">https://streamsphere-web-delta.vercel.app</a></div>
+      </div>
+      <div class="cover-card">
+        <div class="lbl">Public GitHub Repository</div>
+        <div class="val"><a href="https://github.com/suhana2312/streamsphere">https://github.com/suhana2312/streamsphere</a></div>
+      </div>
+    </div>
+    <div class="cover-grid">
+      <div class="cover-card">
+        <div class="lbl">Core REST API &amp; Swagger Docs (Express.js)</div>
+        <div class="val"><a href="https://streamsphere-api-sigma.vercel.app/api/v1/docs/">https://streamsphere-api-sigma.vercel.app/api/v1/docs/</a></div>
+      </div>
+      <div class="cover-card">
+        <div class="lbl">Media &amp; Recommendations API (FastAPI)</div>
+        <div class="val"><a href="https://streamsphere-media-seven.vercel.app/docs">https://streamsphere-media-seven.vercel.app/docs</a></div>
+      </div>
+    </div>
+
+    <div class="cover-grid" style="margin-top:26px;">
+      <div class="cover-card">
+        <div class="lbl">Mandatory Assessments Completed</div>
+        <div class="val">15 / 15 Hands-on Assessments</div>
+      </div>
+      <div class="cover-card">
+        <div class="lbl">Database &amp; Cloud Hosting</div>
+        <div class="val">Neon PostgreSQL (Migrations 001–005) • Vercel HTTPS</div>
+      </div>
+    </div>
+    <div class="cover-grid">
+      <div class="cover-card">
+        <div class="lbl">Automated Test Results</div>
+        <div class="val">19/19 Express Vitest • 8/8 Python pytest • Next.js Build Clean</div>
+      </div>
+      <div class="cover-card">
+        <div class="lbl">Latest Verified Commit</div>
+        <div class="val"><code>98e809c</code> (branch: <code>main</code>, public)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-meta">
+    <span><strong>Prepared for:</strong> Orion LMS Project Assessment (1,500 pts)</span>
+    <span><strong>Submission Standard:</strong> Live App, Code, Tests, Docs &amp; Evidence</span>
+    <span><strong>Date:</strong> December 28, 2026</span>
+  </div>
+</div>
+
+<!-- ==================== SECTION 1: EXECUTIVE SUMMARY ==================== -->
+<h2>1. Executive Summary &amp; Technology Stack</h2>
+<p>
+  <strong>StreamSphere</strong> is a full-stack OTT streaming platform enabling content administrators, media operations engineers, and subscription support teams to manage video catalogs, media uploads, transcoding pipelines, subscriptions, and playback security while viewers browse, search, stream authorized titles, maintain watchlists/playlists, and track progress.
+</p>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="num">15/15</div><div class="desc">Assessments Covered</div></div>
+  <div class="kpi"><div class="num">27+</div><div class="desc">REST Endpoints (v1)</div></div>
+  <div class="kpi"><div class="num">5</div><div class="desc">SQL Migrations (PG)</div></div>
+  <div class="kpi"><div class="num">27/27</div><div class="desc">API &amp; Python Tests</div></div>
+</div>
+
+<table>
+  <thead>
+    <tr><th style="width:20%;">Layer</th><th style="width:45%;">Technologies Implemented</th><th style="width:35%;">Repository Location</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Frontend UI</strong></td><td>React 19, Next.js 15 App Router, TypeScript, Tailwind CSS</td><td><code>apps/web/src/app/**</code></td></tr>
+    <tr><td><strong>State &amp; Forms</strong></td><td>TanStack Query v5, React Hook Form, Zod schema validation</td><td><code>apps/web/src/lib/</code>, pages</td></tr>
+    <tr><td><strong>Core Backend API</strong></td><td>Node.js, Express.js, TypeScript modular service architecture</td><td><code>apps/api/src/modules/**</code></td></tr>
+    <tr><td><strong>Python Service</strong></td><td>Python 3, FastAPI, Pydantic v2, Pillow, pytest, HTTPX</td><td><code>services/media-python/app/</code></td></tr>
+    <tr><td><strong>Database</strong></td><td>PostgreSQL (Neon Cloud + Docker), <code>pg</code> pool, SQL migrations 001–005</td><td><code>db/migrations/</code>, <code>db/seed/</code></td></tr>
+    <tr><td><strong>Caching &amp; Jobs</strong></td><td>Redis adapter (with memory fallback), idempotent job ledger &amp; DLQ</td><td><code>apps/api/src/integrations/redis.ts</code></td></tr>
+    <tr><td><strong>Auth &amp; Security</strong></td><td>scrypt password hashing, JWT access + rotating refresh tokens, RBAC</td><td><code>apps/api/src/middleware/auth.ts</code></td></tr>
+    <tr><td><strong>Testing</strong></td><td>Vitest, Supertest, React Testing Library, pytest, HTTPX, Playwright</td><td><code>tests/</code> across all 3 services</td></tr>
+    <tr><td><strong>DevOps &amp; Hosting</strong></td><td>Docker, Compose (local/prod), Nginx TLS 1.3, GitHub Actions, Vercel</td><td><code>infra/</code>, <code>.github/workflows/</code></td></tr>
+  </tbody>
+</table>
+
+<!-- ==================== SECTION 2: ARCHITECTURE ==================== -->
+<h2>2. System Architecture &amp; Service Boundaries</h2>
+<div class="arch-box">
+  <svg width="640" height="155" viewBox="0 0 640 155" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+      </marker>
+    </defs>
+    <!-- Boxes -->
+    <rect x="10" y="50" width="110" height="52" rx="7" fill="#0f172a"/>
+    <text x="65" y="73" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">Browser / Client</text>
+    <text x="65" y="88" fill="#94a3b8" font-size="8" text-anchor="middle">Desktop &amp; Mobile</text>
+
+    <rect x="155" y="50" width="120" height="52" rx="7" fill="#1e3a8a"/>
+    <text x="215" y="73" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">Next.js 15 UI</text>
+    <text x="215" y="88" fill="#bfdbfe" font-size="8" text-anchor="middle">apps/web (Vercel)</text>
+
+    <rect x="310" y="50" width="130" height="52" rx="7" fill="#b91c1c"/>
+    <text x="375" y="73" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">Express API v1</text>
+    <text x="375" y="88" fill="#fecaca" font-size="8" text-anchor="middle">apps/api (Vercel)</text>
+
+    <rect x="480" y="10" width="145" height="44" rx="7" fill="#065f46"/>
+    <text x="552" y="30" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">Neon PostgreSQL</text>
+    <text x="552" y="44" fill="#a7f3d0" font-size="8" text-anchor="middle">System of Record (SSL)</text>
+
+    <rect x="480" y="64" width="145" height="44" rx="7" fill="#7c2d12"/>
+    <text x="552" y="84" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">FastAPI Service</text>
+    <text x="552" y="98" fill="#fed7aa" font-size="8" text-anchor="middle">Media + Recs (Python)</text>
+
+    <rect x="480" y="116" width="145" height="32" rx="6" fill="#334155"/>
+    <text x="552" y="136" fill="#f8fafc" font-size="8.5" font-weight="600" text-anchor="middle">Redis Cache / S3 Storage</text>
+
+    <!-- Arrows -->
+    <line x1="120" y1="76" x2="152" y2="76" stroke="#334155" stroke-width="1.6" marker-end="url(#arr)"/>
+    <line x1="275" y1="76" x2="307" y2="76" stroke="#334155" stroke-width="1.6" marker-end="url(#arr)"/>
+    <line x1="440" y1="62" x2="477" y2="36" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="440" y1="78" x2="477" y2="85" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="440" y1="92" x2="477" y2="130" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+  </svg>
+  <div style="font-size:7.8pt;color:#475569;margin-top:4px;">Production Docker stack additionally places Nginx TLS 1.3 reverse proxy in front of Next.js &amp; Express and isolates PostgreSQL, Redis, and FastAPI on an internal Docker network with CPU/memory limits.</div>
+</div>
+
+<h3>Key Architecture Decisions (ADRs)</h3>
+<ul>
+  <li><strong>ADR-001 (Pure SQL Migrations + <code>pg</code> Pool):</strong> Chosen over heavy ORMs for explicit control over <code>SELECT ... FOR UPDATE</code> row locking, partial unique indexes, generated columns, GIN search indexes, and SHA-256 verified migrations.</li>
+  <li><strong>ADR-002 (Live Entitlement Check + Revocation Blacklist):</strong> Short-lived HMAC-SHA256 tokens (120s TTL) are re-verified against live <code>subscriptions.status</code>, <code>entitlements</code>, <code>playback_sessions</code>, and <code>revoked_playback_jtis</code> at authorize, heartbeat, token-verify, and CDN gate.</li>
+  <li><strong>ADR-003 (User Row Locking for Concurrency):</strong> <code>POST /playback/authorize</code> locks the owning <code>users</code> row inside a PostgreSQL transaction before expiring stale sessions and counting active streams, preventing TOCTOU race conditions.</li>
+  <li><strong>ADR-004 (Clear Service Ownership &amp; Degradation):</strong> Express owns business entities; FastAPI handles media inspection, Pillow thumbnailing, recommendations, and viewing analytics behind <code>X-Internal-Service-Key</code> with bounded timeouts, retries, and graceful fallback.</li>
+</ul>
+
+<!-- ==================== SECTION 3: 15 ASSESSMENTS MATRIX ==================== -->
+<div class="page-break"></div>
+<h2>3. All 15 Mandatory Assessments Traceability Matrix</h2>
+<table>
+  <thead>
+    <tr><th style="width:5%;">#</th><th style="width:23%;">Assessment</th><th style="width:39%;">Implemented Artifacts</th><th style="width:23%;">Verification / Evidence</th><th style="width:10%;">Status</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>01</td><td>Streaming frontend</td><td>Next.js 15 UI: Home, Catalog, Detail, Watch Player, Watchlist/Playlists, Account, Studio &amp; Ops Admin, Login/Register</td><td>RTL test + <code>next build</code> (10/10) + Playwright spec + live HTTPS</td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>02</td><td>Streaming backend APIs</td><td>27+ Express REST v1 routes covering auth, catalog, assets, uploads, jobs, playback, subscriptions, payments, playlists, watchlist, history</td><td>19/19 Vitest + Supertest + live probes</td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>03</td><td>Media database</td><td>Migrations <code>001</code>–<code>005.sql</code>: users, devices, plans, subscriptions, entitlements, catalog, metadata versions, assets, renditions, thumbnails, uploads, jobs, payments, sessions, progress, playlists, watchlist, audit</td><td>Applied &amp; seeded on live Neon PostgreSQL (zero warnings)</td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>04</td><td>Streaming security</td><td>scrypt hashing, JWT + rotating refresh reuse detection, RBAC (5 roles), HMAC-SHA256 signed URLs, JTI blacklist, path-traversal defense, prod secret guard</td><td>Security tests in <code>security-and-api.test.ts</code> + live 403 tests</td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>05</td><td>Python media processing</td><td><code>media_processor.py</code>: MIME/size validation, metadata extraction (<code>ffprobe</code> + documented sandbox fallback), real Pillow JPEG thumbnails, idempotent ledger</td><td>8/8 pytest + benchmark (32.26 ms/job avg)</td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>06</td><td>FastAPI recommendations</td><td><code>recommender.py</code>: hybrid tag/category/completion ranker with cold-start popularity fallback &amp; viewing analytics endpoint</td><td>pytest + benchmark (3.82 ms avg / 500 items) + live call</td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>07</td><td>Playback session engine</td><td>Transactional authorization, <code>FOR UPDATE</code> device-limit enforcement (<code>429</code>), heartbeat progress sync &amp; token rotation, live cutoff on expiry, session end</td><td>Tests for <code>429</code>, heartbeat <code>403</code>, replay <code>401/403</code></td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>08</td><td>Media integrations</td><td><code>storage.ts</code> (local/S3 presign), <code>cdn.ts</code>, <code>transcoder.ts</code> (timeout + retry), <code>payments.ts</code> (sandbox + HMAC webhook), <code>email.ts</code> outbox, <code>redis.ts</code></td><td>Webhook HMAC &amp; replay window tests + live FastAPI link</td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>09</td><td>Docker media infra</td><td>Multi-stage Dockerfiles for API, Web, and Python (with FFmpeg); <code>docker-compose.yml</code> &amp; <code>docker-compose.prod.yml</code> with resource limits &amp; volumes</td><td>Validated configs &amp; <code>deployment-runbook.md</code></td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>10</td><td>Git media workflow</td><td>11+ milestone commits, <code>CODEOWNERS</code>, PR template with Media Security checklist, <code>CHANGELOG.md</code>, metadata versioning snapshots</td><td>Public GitHub repo + <code>git-workflow.md</code></td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>11</td><td>Streaming CI/CD</td><td><code>.github/workflows/ci-cd.yml</code>: API/Web/Python tests, secret scan, Docker image builds, staging deploy hook</td><td>Workflow committed &amp; Vercel Git auto-deploy active</td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>12</td><td>Streaming testing</td><td>Expired subscription, token replay, revoked JTI, concurrent device limit, invalid upload MIME, dup job idempotency, RBAC, exact tag search</td><td>19/19 Express + 8/8 Python + 1/1 RTL passing</td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>13</td><td>Streaming API docs</td><td>OpenAPI 3.1 (<code>openapi-express.yaml</code>, <code>openapi-fastapi.json</code>) + Postman v2.1 collection (5 folders)</td><td>Live Swagger UIs returning <code>200 OK</code></td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>14</td><td>Streaming deployment</td><td>Live HTTPS deployment on Vercel + Neon Postgres + <code>nginx.conf</code> TLS 1.3 + <code>backup.sh</code>/<code>restore.sh</code> scripts + private DB network</td><td>All 3 public services verified <code>200 OK</code></td><td><span class="pill pill-ok">DONE</span></td></tr>
+    <tr><td>15</td><td>Incident simulation</td><td>Playbooks for failed transcoding/DLQ, playback token replay, entitlement mismatch + live reconcile endpoint, high latency fallback, storage outage</td><td><code>incident-playbooks.md</code> + live seeded DLQ jobs</td><td><span class="pill pill-ok">DONE</span></td></tr>
+  </tbody>
+</table>
+
+<!-- ==================== SECTION 4: DATABASE & SECURITY ==================== -->
+<h2>4. Database Schema, Security &amp; Audit Improvements</h2>
+<p>All 5 forward-only SQL migrations are applied cleanly on live <strong>Neon PostgreSQL</strong> with zero SSL warnings:</p>
+<table>
+  <thead>
+    <tr><th style="width:28%;">Migration File</th><th style="width:72%;">Tables, Constraints &amp; Security Controls Added</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>001_initial_schema.sql</code></td><td>Enums &amp; tables for <code>users</code>, <code>refresh_tokens</code>, <code>devices</code>, <code>subscription_plans</code>, <code>subscriptions</code>, <code>entitlements</code>, <code>categories</code>, <code>content_titles</code>, <code>content_categories</code>, <code>media_assets</code>, <code>asset_renditions</code>, <code>thumbnails</code>, <code>processing_jobs</code>, <code>playback_sessions</code>, <code>viewing_progress</code>, <code>playlists</code>, <code>playlist_items</code>, <code>webhook_events</code>, <code>email_outbox</code>.</td></tr>
+    <tr><td><code>002_indexes_and_constraints.sql</code></td><td>Partial unique indexes (<code>ux_subscriptions_one_current_per_user</code>, <code>ux_thumbnails_one_primary_per_asset</code>), GIN tag/full-text search indexes, and hot-path indexes for active playback sessions &amp; entitlements.</td></tr>
+    <tr><td><code>003_metadata_version_and_audit.sql</code></td><td><code>content_metadata_versions</code> (immutable JSONB snapshots), <code>audit_logs</code>, and <code>schema_migrations</code> checksum tracker.</td></tr>
+    <tr><td><code>004_playback_security_hardening.sql</code></td><td><code>revoked_playback_jtis</code> blacklist, generated <code>completion_pct</code> column, and <code>set_updated_at()</code> triggers.</td></tr>
+    <tr><td><code>005_payments_uploads_watchlist.sql</code></td><td><strong>Audit upgrade:</strong> <code>uploads</code> lifecycle ledger, <code>payments</code> sandbox ledger, <code>watchlist_items</code> table, and <code>ux_playlists_user_name_lower</code> unique index.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout callout-sec">
+  <strong>Critical Capstone Scenario — Expired Subscription Replay Defense:</strong> When a subscription expires or is canceled, previously issued signed playback links are blocked immediately <em>even before their 120s TTL expires</em>. Both <code>heartbeat</code> and <code>/api/v1/cdn/stream/*</code> now verify the active <code>playback_sessions</code> row, the <code>revoked_playback_jtis</code> blacklist, and <code>LEFT JOIN subscriptions</code> enforcing <code>s.status IN ('trialing', 'active')</code>.
+</div>
+
+<h3>Audit Improvements Applied</h3>
+<ul>
+  <li><strong>Silent Token Refresh:</strong> Single-flight mutex in <code>apps/web/src/lib/api.ts</code> automatically calls <code>/auth/refresh</code> on 401 responses without racing parallel requests.</li>
+  <li><strong>Bug Fixes:</strong> Fixed catalog tag wildcard search bug (exact lowercase tag match), fixed URL query-param deep linking in <code>/catalog</code>, fixed <code>seed.ts</code> enum mismatch (<code>animation</code>/<code>drama</code>), eliminated <code>pg</code> SSL deprecation warnings, and resolved Vercel Express ESM interop types.</li>
+  <li><strong>New Features Added:</strong> Profile editor, password change (revokes refresh tokens), payment history receipts, watch history &amp; active session management, Watchlist tab + playlist reordering, Language &amp; Sort filters, responsive mobile drawer, enhanced HTML5 player controls (seek, volume, speed, fullscreen, live server-side token verify), and a 5-tab role-gated <strong>Studio &amp; Ops Console</strong> (Create/Publish/Archive titles, Upload + Trigger FastAPI job, DLQ Retry, User Search &amp; Atomic Entitlement Reconcile, Audit Logs).</li>
+</ul>
+
+<!-- ==================== SECTION 5: TEST RESULTS & LIVE VERIFICATION ==================== -->
+<div class="page-break"></div>
+<h2>5. Automated Test Results, Benchmarks &amp; Live Verification</h2>
+
+<h3>5.1 Automated Test Suites</h3>
+<table>
+  <thead>
+    <tr><th style="width:28%;">Suite</th><th style="width:16%;">Result</th><th style="width:56%;">Key Scenarios Verified</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Express API (Vitest + Supertest)</strong></td><td><span class="pill pill-ok">19 / 19 PASS</span></td><td>scrypt hashing, prod weak-secret block, path traversal block, token tamper/expiry, revoked JTI replay, expired sub replay, mid-stream heartbeat cutoff, CDN gate block, concurrent device <code>429</code>, RBAC <code>401/403</code>, invalid MIME upload, idempotent job replay, webhook HMAC &amp; stale timestamp, exact tag search, payments &amp; watchlist.</td></tr>
+    <tr><td><strong>FastAPI Media (pytest + HTTPX)</strong></td><td><span class="pill pill-ok">8 / 8 PASS</span></td><td>Health/ready, internal service key auth, real Pillow JPEG thumbnail generation, idempotent job replay, MIME &amp; path-traversal rejection, failure path, cold-start &amp; personalized recommendations (completed titles demoted), viewing analytics.</td></tr>
+    <tr><td><strong>Next.js Web (Vitest + RTL + Build)</strong></td><td><span class="pill pill-ok">PASS (10/10)</span></td><td><code>tsc --noEmit</code> clean, <code>TitleCard</code> component test passing, production build compiled all 10 routes cleanly.</td></tr>
+  </tbody>
+</table>
+
+<h3>5.2 Performance Benchmarks (<code>services/media-python/benchmarks/run_benchmarks.py</code>)</h3>
+<table>
+  <thead>
+    <tr><th style="width:45%;">Benchmark Workload</th><th style="width:25%;">Total Time</th><th style="width:30%;">Average Latency</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>10 full media jobs + real Pillow JPEG thumbnail generation</td><td><code>322.56 ms</code></td><td><strong><code>32.26 ms / job</code></strong></td></tr>
+    <tr><td>20 recommendation runs (500 catalog items, 50 history events)</td><td><code>76.47 ms</code></td><td><strong><code>3.82 ms / request</code></strong></td></tr>
+  </tbody>
+</table>
+
+<h3>5.3 Live Production Verification (HTTPS)</h3>
+<table>
+  <thead>
+    <tr><th style="width:50%;">Live Endpoint / Check</th><th style="width:18%;">HTTP Status</th><th style="width:32%;">Observed Result</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Next.js routes (<code>/</code>, <code>/catalog</code>, <code>/titles/orbital-horizon</code>, <code>/playlists</code>, <code>/account</code>, <code>/admin</code>, <code>/login</code>)</td><td><span class="pill pill-ok">200 OK</span></td><td>Public HTTPS, zero SSO/password gate</td></tr>
+    <tr><td><code>GET /healthz</code> &amp; <code>GET /readyz</code></td><td><span class="pill pill-ok">200 OK</span></td><td><code>db.ok: true</code> (Neon Postgres), <code>59ms</code></td></tr>
+    <tr><td><code>GET /api/v1/catalog?q=space&amp;language=en&amp;sort=title</code></td><td><span class="pill pill-ok">200 OK</span></td><td><code>1</code> exact tag match</td></tr>
+    <tr><td><code>GET /api/v1/analytics/recommendations</code> (Express → FastAPI)</td><td><span class="pill pill-ok">200 OK</span></td><td><code>degradedFallback: false</code></td></tr>
+    <tr><td><code>GET /api/v1/watchlist</code> &amp; <code>/subscriptions/payments</code></td><td><span class="pill pill-ok">200 OK</span></td><td>3 watchlist items, 1 payment row</td></tr>
+    <tr><td><code>GET /api/v1/subscriptions/support/users</code> as <code>viewer</code></td><td><span class="pill pill-red">403 BLOCKED</span></td><td>RBAC enforced server-side</td></tr>
+    <tr><td><code>POST /api/v1/playback/authorize</code> as <code>expired</code> user</td><td><span class="pill pill-red">403 BLOCKED</span></td><td>Expired subscription blocked</td></tr>
+    <tr><td><code>GET /api/v1/analytics/summary</code> as <code>admin</code></td><td><span class="pill pill-ok">200 OK</span></td><td>7 users, $9.99 rev, 19m watch time</td></tr>
+    <tr><td><code>GET /api/v1/jobs</code> &amp; <code>/assets/uploads</code> as <code>admin</code></td><td><span class="pill pill-ok">200 OK</span></td><td>3 jobs (incl. failed/DLQ), 3 uploads</td></tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+<h2>6. Demo Accounts, Sandbox Disclosures &amp; Notes</h2>
+<p><strong>Synthetic Demo Accounts</strong> (password for all seeded accounts: <code>StreamSphere#2026!</code>):</p>
+<table>
+  <thead>
+    <tr><th>Email</th><th>Role</th><th>Subscription State</th><th>Purpose</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>viewer@streamsphere.example</code></td><td><code>viewer</code></td><td>Basic HD (active)</td><td>Discovery, watchlist, playlists, HD playback</td></tr>
+    <tr><td><code>free@streamsphere.example</code></td><td><code>viewer</code></td><td>Free Explorer (active)</td><td>Plan upgrade enforcement (403 on Basic/Premium)</td></tr>
+    <tr><td><code>expired@streamsphere.example</code></td><td><code>viewer</code></td><td>Premium (expired)</td><td>Capstone replay-block verification (403)</td></tr>
+    <tr><td><code>editor@streamsphere.example</code></td><td><code>content_editor</code></td><td>Premium (active)</td><td>Create/edit/publish/archive catalog titles</td></tr>
+    <tr><td><code>ops@streamsphere.example</code></td><td><code>media_ops</code></td><td>Premium (active)</td><td>Uploads, transcoding jobs, DLQ retry</td></tr>
+    <tr><td><code>support@streamsphere.example</code></td><td><code>subscription_support</code></td><td>Basic HD (active)</td><td>User search &amp; entitlement reconciliation</td></tr>
+    <tr><td><code>admin@streamsphere.example</code></td><td><code>admin</code></td><td>Premium (active)</td><td>Full Studio, Ops, Billing &amp; Audit console</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <strong>Explicit Mocks, Sandboxes &amp; Limitations:</strong>
+  <ul style="margin-bottom:0;">
+    <li><strong>Payments &amp; Email:</strong> Simulated sandbox providers (<code>PAYMENT_PROVIDER=sandbox</code> writes to <code>payments</code>; <code>EMAIL_PROVIDER=sandbox</code> writes to <code>email_outbox</code>). Zero real funds or personal data are processed.</li>
+    <li><strong>Media &amp; FFmpeg:</strong> Serverless Vercel Python runs Pillow JPEG thumbnailing with explicitly labeled <code>engine: "synthetic_sandbox"</code> metadata; the Docker image (<code>services/media-python/Dockerfile</code>) installs full <code>ffmpeg</code>. The browser video player streams a public sample MP4 after passing server-side entitlement authorization.</li>
+    <li><strong>Redis:</strong> Uses graceful in-memory fallback when <code>REDIS_ENABLED=false</code> (Vercel serverless); Docker Compose runs full Redis 7.</li>
+    <li><strong>API Bare Root:</strong> <code>GET https://streamsphere-api-sigma.vercel.app/</code> hits Vercel's rewrite root returning 500; all <code>/healthz</code>, <code>/readyz</code>, <code>/api/v1/*</code>, and <code>/api/v1/docs/</code> endpoints return <code>200 OK</code>.</li>
+  </ul>
+</div>
+
+<h2>7. Learner Completion Checklist</h2>
+<ul>
+  <li>&#9745; All 15 mandatory hands-on assessments implemented, documented, and mapped to code &amp; tests.</li>
+  <li>&#9745; Public GitHub repository with clean milestone commit history and zero committed secrets.</li>
+  <li>&#9745; Live HTTPS deployment across Next.js, Express, FastAPI, and Neon PostgreSQL verified end-to-end.</li>
+  <li>&#9745; OpenAPI 3.1 specs, Postman v2.1 collection, Mermaid architecture/ER/data-flow diagrams, and incident playbooks match implementation.</li>
+  <li>&#9745; Automated tests cover success paths, invalid inputs, RBAC boundaries, concurrency, and critical expiry/replay failures.</li>
+  <li>&#9745; All third-party sandboxes, mocks, and known limitations are explicitly disclosed.</li>
+</ul>
+
+</body>
+</html>
