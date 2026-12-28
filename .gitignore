@@ -21,6 +21,8 @@ build/
 coverage/
 test-results/
 playwright-report/
+.vercel/
+*.tsbuildinfo
 
 # Local sandbox storage & logs
 storage/
