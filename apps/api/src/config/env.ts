@@ -45,7 +45,7 @@ const EnvSchema = z.object({
   MEDIA_SERVICE_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
 
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
-  STORAGE_LOCAL_ROOT: z.string().default('./storage'),
+  STORAGE_LOCAL_ROOT: z.string().default(process.env.VERCEL ? '/tmp/storage' : './storage'),
   CDN_BASE_URL: z.string().default('http://localhost:4000/api/v1/cdn'),
 
   S3_ENDPOINT: z.string().optional(),

@@ -65,6 +65,18 @@ export function createApp() {
     message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many authentication requests' } },
   });
 
+  // Preserve root info route for health discoverability
+  app.get('/', (_req, res) => {
+    res.json({
+      service: 'streamsphere-api',
+      status: 'ok',
+      docs: '/api/v1/docs',
+      health: '/healthz',
+      ready: '/readyz',
+      apiBase: '/api/v1',
+    });
+  });
+
   // Liveness & readiness probes
   app.get('/healthz', (_req, res) => {
     res.json({ status: 'ok', service: 'streamsphere-api', timestamp: new Date().toISOString() });
@@ -89,8 +101,13 @@ export function createApp() {
   });
 
   // OpenAPI / Swagger UI (Assessment 13)
-  const openApiPath = path.resolve(__dirname, '../../../docs/api/openapi-express.yaml');
-  if (fs.existsSync(openApiPath)) {
+  const openApiCandidates = [
+    path.resolve(__dirname, '../../../docs/api/openapi-express.yaml'),
+    path.resolve(process.cwd(), 'docs/api/openapi-express.yaml'),
+    path.resolve(process.cwd(), '../../docs/api/openapi-express.yaml'),
+  ];
+  const openApiPath = openApiCandidates.find((p) => fs.existsSync(p));
+  if (openApiPath) {
     const doc = YAML.load(openApiPath);
     app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(doc));
     app.get('/api/v1/openapi.json', (_req, res) => res.json(doc));

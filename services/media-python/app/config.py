@@ -12,7 +12,9 @@ class Settings:
     webhook_signing_secret: str = os.getenv(
         "WEBHOOK_SIGNING_SECRET", "dev-only-webhook-secret-change-in-prod-32b"
     )
-    storage_root: str = os.getenv("STORAGE_LOCAL_ROOT", "./storage")
+    storage_root: str = os.getenv(
+        "STORAGE_LOCAL_ROOT", "/tmp/storage" if os.getenv("VERCEL") else "./storage"
+    )
     max_file_size_bytes: int = int(os.getenv("MAX_UPLOAD_BYTES", str(524_288_000)))
     ffmpeg_mode: str = os.getenv("MEDIA_FFMPEG_ENABLED", "auto")
     allowed_mime_types: tuple[str, ...] = (
