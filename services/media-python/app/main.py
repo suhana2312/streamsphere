@@ -35,6 +35,17 @@ def verify_internal_key(x_internal_service_key: str | None = Header(default=None
         )
 
 
+@app.get("/")
+def root() -> dict[str, str]:
+    return {
+        "service": "streamsphere-media-python",
+        "status": "ok",
+        "docs": "/docs",
+        "health": "/healthz",
+        "ready": "/readyz",
+    }
+
+
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     return {"status": "ok", "service": "streamsphere-media-python"}
