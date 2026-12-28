@@ -60,8 +60,11 @@ services:
       STORAGE_LOCAL_ROOT: /app/storage
     volumes:
       - mediastorage:/app/storage
-    mem_limit: 1024m
-    cpus: 1.5
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1024M
     ports:
       - "127.0.0.1:8000:8000"
     networks:
