@@ -3,6 +3,17 @@
 > **Project 14 | Media & Entertainment / OTT Streaming**  
 > Complete full-stack implementation covering all **15 mandatory hands-on assessments** with server-side playback security, idempotent media processing, FastAPI recommendations, PostgreSQL schema/migrations, Next.js App Router frontend, Docker/Nginx HTTPS infrastructure, GitHub Actions CI/CD, OpenAPI/Postman docs, and incident playbooks.
 
+## Live Deployment
+
+- **Web App (Next.js 15):** https://streamsphere-web-delta.vercel.app
+- **Core REST API (Express):** https://streamsphere-api-sigma.vercel.app/api/v1
+- **API Swagger UI:** https://streamsphere-api-sigma.vercel.app/api/v1/docs/
+- **API Health / Readiness:** https://streamsphere-api-sigma.vercel.app/healthz · https://streamsphere-api-sigma.vercel.app/readyz
+- **Media & Recommendations Service (FastAPI):** https://streamsphere-media-seven.vercel.app
+- **FastAPI Swagger UI:** https://streamsphere-media-seven.vercel.app/docs
+- **GitHub Repository:** https://github.com/suhana2312/streamsphere
+- **Audit Report:** [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md)
+
 ## Repository Structure
 
 ```text
