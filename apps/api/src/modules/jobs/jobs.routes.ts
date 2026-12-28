@@ -44,6 +44,23 @@ jobsRouter.get('/', requireAuth, requireRoles('media_ops', 'content_editor'), as
   }
 });
 
+jobsRouter.get('/:jobId', requireAuth, requireRoles('media_ops', 'content_editor'), async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT pj.*, ma.original_filename, ma.storage_key, ct.title AS content_title
+       FROM processing_jobs pj
+       JOIN media_assets ma ON ma.id = pj.asset_id
+       JOIN content_titles ct ON ct.id = ma.content_id
+       WHERE pj.id = $1 LIMIT 1`,
+      [req.params.jobId],
+    );
+    if (!result.rows[0]) throw Errors.notFound('JOB_NOT_FOUND', 'Processing job not found');
+    sendSuccess(res, result.rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
 jobsRouter.post(
   '/',
   requireAuth,

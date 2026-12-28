@@ -151,7 +151,7 @@ export async function runSeed(): Promise<void> {
       const plRes = await client.query<{ id: string }>(
         `INSERT INTO playlists (user_id, name, description, is_public)
          VALUES ($1, 'Weekend Sci-Fi Queue', 'Curated picks for late-night viewing.', FALSE)
-         ON CONFLICT DO NOTHING
+         ON CONFLICT (user_id, (LOWER(name))) DO UPDATE SET description = EXCLUDED.description
          RETURNING id`,
         [viewerId],
       );
@@ -165,7 +165,56 @@ export async function runSeed(): Promise<void> {
              VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
             [plRes.rows[0].id, scifiTitles.rows[i].id, i],
           );
+          await client.query(
+            `INSERT INTO watchlist_items (user_id, content_id)
+             VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+            [viewerId, scifiTitles.rows[i].id],
+          );
         }
+      }
+
+      // Seed realistic sandbox payment history for viewer
+      const viewerSub = await client.query<{ id: string }>(
+        'SELECT id FROM subscriptions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1',
+        [viewerId],
+      );
+      await client.query(
+        `INSERT INTO payments (
+           user_id, subscription_id, plan_code, provider, external_checkout_id,
+           amount_cents, currency, status, description
+         ) VALUES ($1, $2, 'basic', 'sandbox', 'chk_seed_viewer_basic_01', 999, 'USD', 'succeeded', 'Basic HD Monthly Subscription (Sandbox)')
+         ON CONFLICT (external_checkout_id) DO NOTHING`,
+        [viewerId, viewerSub.rows[0]?.id ?? null],
+      );
+
+      // Seed sample processing jobs (succeeded + failed + dead_letter) for Ops Console demo
+      const sampleAssets = await client.query<{ id: string; storage_key: string; original_filename: string; mime_type: string; file_size_bytes: string }>(
+        'SELECT id, storage_key, original_filename, mime_type, file_size_bytes FROM media_assets ORDER BY created_at ASC LIMIT 3',
+      );
+      const jobFixtures = [
+        { key: 'seed-job-succeeded-01', status: 'succeeded', attempts: 1, errCode: null, errMsg: null },
+        { key: 'seed-job-failed-02', status: 'failed', attempts: 1, errCode: 'TRANSCODE_TIMEOUT', errMsg: 'FFmpeg worker exceeded soft timeout on 1080p pass (retryable)' },
+        { key: 'seed-job-dlq-03', status: 'dead_letter', attempts: 3, errCode: 'CORRUPT_MOOV_ATOM', errMsg: 'Source container missing moov atom after 3 retries — manual review required' },
+      ];
+      for (let i = 0; i < Math.min(sampleAssets.rows.length, jobFixtures.length); i++) {
+        const a = sampleAssets.rows[i];
+        const f = jobFixtures[i];
+        await client.query(
+          `INSERT INTO uploads (
+             asset_id, user_id, storage_key, original_filename, mime_type,
+             expected_size_bytes, actual_size_bytes, presigned_expires_at, status, idempotency_key, completed_at
+           ) VALUES ($1, $2, $3, $4, $5, $6, $6, NOW() + INTERVAL '1 day', 'verified', $7, NOW())
+           ON CONFLICT (idempotency_key) DO NOTHING`,
+          [a.id, viewerId, a.storage_key, a.original_filename, a.mime_type, a.file_size_bytes, `seed-upl-${i}`],
+        );
+        await client.query(
+          `INSERT INTO processing_jobs (
+             asset_id, job_type, status, idempotency_key, attempts, max_attempts, error_code, error_message,
+             completed_at
+           ) VALUES ($1, 'full_pipeline', $2::job_status, $3, $4, 3, $5, $6, CASE WHEN $2 IN ('succeeded','dead_letter') THEN NOW() ELSE NULL END)
+           ON CONFLICT (idempotency_key) DO NOTHING`,
+          [a.id, f.status, f.key, f.attempts, f.errCode, f.errMsg],
+        );
       }
 
       const progressTitle = await client.query<{ id: string; duration_seconds: number }>(

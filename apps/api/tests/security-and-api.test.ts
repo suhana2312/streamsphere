@@ -63,17 +63,18 @@ describe('Security primitives (Assessment 04)', () => {
   });
 });
 
+const baseClaims = {
+  sessionId: '11111111-1111-4111-8111-111111111111',
+  userId: '22222222-2222-4222-8222-222222222222',
+  contentId: '33333333-3333-4333-8333-333333333333',
+  assetId: '44444444-4444-4444-8444-444444444444',
+  deviceId: '55555555-5555-4555-8555-555555555555',
+  jti: crypto.randomUUID(),
+  maxResolution: '1080p',
+  exp: Math.floor(Date.now() / 1000) + 120,
+};
+
 describe('Signed playback token & webhook replay defense (Assessments 04, 07, 12, Capstone)', () => {
-  const baseClaims = {
-    sessionId: '11111111-1111-4111-8111-111111111111',
-    userId: '22222222-2222-4222-8222-222222222222',
-    contentId: '33333333-3333-4333-8333-333333333333',
-    assetId: '44444444-4444-4444-8444-444444444444',
-    deviceId: '55555555-5555-4555-8555-555555555555',
-    jti: crypto.randomUUID(),
-    maxResolution: '1080p',
-    exp: Math.floor(Date.now() / 1000) + 120,
-  };
 
   it('accepts valid signed token, rejects tampered and expired tokens', () => {
     const validToken = signPlaybackToken(baseClaims);
@@ -244,6 +245,113 @@ describe('API contracts, RBAC, concurrency & error paths (Assessments 02, 07, 12
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('INVALID_WEBHOOK_SIGNATURE');
     expect(res.body.stack).toBeUndefined();
+  });
+
+  it('blocks CDN stream replay when session is inactive or subscription expired', async () => {
+    const token = signPlaybackToken(baseClaims);
+    mockQuery
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // not in revoked_playback_jtis
+      .mockResolvedValueOnce({
+        rows: [{ status: 'active', expires_at: new Date(Date.now() + 60_000).toISOString(), token_jti: baseClaims.jti }],
+        rowCount: 1,
+      })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // subscription expired / mismatch!
+      .mockResolvedValue({ rows: [], rowCount: 1 });
+
+    const res = await request(app).get(`/api/v1/cdn/stream/assets/orbital/master.mp4?token=${encodeURIComponent(token)}`);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('CDN_ENTITLEMENT_EXPIRED');
+  });
+
+  it('cuts off active playback session mid-stream on heartbeat when subscription expires', async () => {
+    const viewerToken = signAccessToken({
+      id: baseClaims.userId,
+      email: 'viewer@streamsphere.example',
+      role: 'viewer',
+      displayName: 'Alex Viewer',
+    });
+
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [{
+          id: baseClaims.sessionId,
+          user_id: baseClaims.userId,
+          content_id: baseClaims.contentId,
+          asset_id: baseClaims.assetId,
+          device_id: baseClaims.deviceId,
+          status: 'active',
+          expires_at: new Date(Date.now() + 60_000).toISOString(),
+          token_jti: baseClaims.jti,
+          max_resolution: '1080p',
+        }],
+        rowCount: 1,
+      })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // live subscription JOIN fails!
+      .mockResolvedValue({ rows: [], rowCount: 1 });
+
+    const res = await request(app)
+      .post(`/api/v1/playback/sessions/${baseClaims.sessionId}/heartbeat`)
+      .set('Authorization', `Bearer ${viewerToken}`)
+      .send({ positionSeconds: 180, durationSeconds: 3600 });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('SUBSCRIPTION_EXPIRED');
+  });
+
+  it('blocks viewers from support reconciliation endpoint (RBAC)', async () => {
+    const viewerToken = signAccessToken({
+      id: baseClaims.userId,
+      email: 'viewer@streamsphere.example',
+      role: 'viewer',
+      displayName: 'Alex Viewer',
+    });
+
+    const res = await request(app)
+      .post(`/api/v1/subscriptions/support/users/${baseClaims.userId}/reconcile`)
+      .set('Authorization', `Bearer ${viewerToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('passes exact lowercase tag parameter on catalog search (no wildcard tag bug)', async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ total: '0' }], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 });
+
+    const res = await request(app).get('/api/v1/catalog?q=Space&language=en&sort=title');
+    expect(res.status).toBe(200);
+    const paramsPassed = mockQuery.mock.calls[0][1] as unknown[];
+    expect(paramsPassed).toContain('%Space%');
+    expect(paramsPassed).toContain('space');
+    expect(paramsPassed).toContain('en');
+  });
+
+  it('returns payment ledger and watchlist for authenticated users', async () => {
+    const viewerToken = signAccessToken({
+      id: baseClaims.userId,
+      email: 'viewer@streamsphere.example',
+      role: 'viewer',
+      displayName: 'Alex Viewer',
+    });
+
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 'pay-1', plan_code: 'basic', amount_cents: 999, currency: 'USD', status: 'succeeded' }],
+      rowCount: 1,
+    });
+    const payRes = await request(app)
+      .get('/api/v1/subscriptions/payments')
+      .set('Authorization', `Bearer ${viewerToken}`);
+    expect(payRes.status).toBe(200);
+    expect(payRes.body.data[0].amount_cents).toBe(999);
+
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: baseClaims.contentId, slug: 'orbital-horizon', title: 'Orbital Horizon' }],
+      rowCount: 1,
+    });
+    const wlRes = await request(app)
+      .get('/api/v1/watchlist')
+      .set('Authorization', `Bearer ${viewerToken}`);
+    expect(wlRes.status).toBe(200);
+    expect(wlRes.body.data[0].slug).toBe('orbital-horizon');
   });
 });
 

@@ -50,6 +50,17 @@ catalogRouter.get('/categories', async (_req, res, next) => {
   }
 });
 
+catalogRouter.get('/languages', async (_req, res, next) => {
+  try {
+    const result = await pool.query<{ language: string }>(
+      "SELECT DISTINCT language FROM content_titles WHERE status = 'published' ORDER BY language ASC",
+    );
+    sendSuccess(res, result.rows.map((r) => r.language));
+  } catch (err) {
+    next(err);
+  }
+});
+
 catalogRouter.get('/', optionalAuth, async (req, res, next) => {
   try {
     const user = res.locals.user;
@@ -59,6 +70,8 @@ catalogRouter.get('/', optionalAuth, async (req, res, next) => {
     const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
     const contentType = typeof req.query.type === 'string' ? req.query.type.trim() : '';
     const plan = typeof req.query.plan === 'string' ? req.query.plan.trim() : '';
+    const language = typeof req.query.language === 'string' ? req.query.language.trim().toLowerCase() : '';
+    const sort = typeof req.query.sort === 'string' ? req.query.sort.trim() : 'newest';
     const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : '';
     const featured = req.query.featured === 'true';
 
@@ -74,7 +87,10 @@ catalogRouter.get('/', optionalAuth, async (req, res, next) => {
 
     if (q) {
       params.push(`%${q}%`);
-      conditions.push(`(ct.title ILIKE $${params.length} OR ct.synopsis ILIKE $${params.length} OR $${params.length - 0}::text = ANY(ct.tags))`);
+      const likeIdx = params.length;
+      params.push(q.toLowerCase());
+      const tagIdx = params.length;
+      conditions.push(`(ct.title ILIKE $${likeIdx} OR ct.synopsis ILIKE $${likeIdx} OR $${tagIdx}::text = ANY(ct.tags))`);
     }
     if (contentType && ['movie', 'series', 'episode', 'documentary', 'short'].includes(contentType)) {
       params.push(contentType);
@@ -83,6 +99,10 @@ catalogRouter.get('/', optionalAuth, async (req, res, next) => {
     if (plan && ['free', 'basic', 'premium'].includes(plan)) {
       params.push(plan);
       conditions.push(`ct.required_plan_code = $${params.length}`);
+    }
+    if (language && /^[a-z]{2,10}(-[a-z0-9]{2,10})?$/.test(language)) {
+      params.push(language);
+      conditions.push(`LOWER(ct.language) = $${params.length}`);
     }
     if (featured) {
       conditions.push('ct.featured = TRUE');
@@ -95,6 +115,15 @@ catalogRouter.get('/', optionalAuth, async (req, res, next) => {
         WHERE cc.content_id = ct.id AND c.slug = $${params.length}
       )`);
     }
+
+    const orderBy =
+      sort === 'title'
+        ? 'ct.title ASC'
+        : sort === 'oldest'
+          ? 'ct.release_year ASC, ct.title ASC'
+          : sort === 'duration'
+            ? 'ct.duration_seconds DESC'
+            : 'ct.featured DESC, ct.published_at DESC NULLS LAST, ct.created_at DESC';
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const countRes = await pool.query<{ total: string }>(
@@ -116,7 +145,7 @@ catalogRouter.get('/', optionalAuth, async (req, res, next) => {
               ) AS categories
        FROM content_titles ct
        ${whereClause}
-       ORDER BY ct.featured DESC, ct.published_at DESC NULLS LAST, ct.created_at DESC
+       ORDER BY ${orderBy}
        LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
@@ -365,6 +394,29 @@ catalogRouter.get('/:id/versions', requireAuth, requireRoles('content_editor', '
       [req.params.id],
     );
     sendSuccess(res, versions.rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+catalogRouter.delete('/:id', requireAuth, requireRoles('content_editor'), async (req, res, next) => {
+  try {
+    const user = res.locals.user!;
+    const archived = await pool.query(
+      "UPDATE content_titles SET status = 'archived', updated_by = $2 WHERE id = $1 RETURNING id, slug, status",
+      [req.params.id, user.id],
+    );
+    if (archived.rowCount === 0) throw Errors.notFound('TITLE_NOT_FOUND', 'Content title not found');
+    await recordAudit(pool, {
+      actorUserId: user.id,
+      actorRole: user.role,
+      action: 'catalog.archive',
+      resourceType: 'content_title',
+      resourceId: req.params.id,
+      requestId: res.locals.requestId,
+      outcome: 'succeeded',
+    });
+    sendSuccess(res, archived.rows[0]);
   } catch (err) {
     next(err);
   }

@@ -21,6 +21,7 @@ import { jobsRouter } from './modules/jobs/jobs.routes.js';
 import { playbackRouter } from './modules/playback/playback.routes.js';
 import { subscriptionsRouter } from './modules/subscriptions/subscriptions.routes.js';
 import { playlistsRouter } from './modules/playlists/playlists.routes.js';
+import { watchlistRouter } from './modules/watchlist/watchlist.routes.js';
 import { watchHistoryRouter } from './modules/watch-history/watchHistory.routes.js';
 import { analyticsRouter } from './modules/analytics/analytics.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
@@ -128,6 +129,7 @@ export function createApp() {
   v1.use('/playback', playbackRouter);
   v1.use('/subscriptions', subscriptionsRouter);
   v1.use('/playlists', playlistsRouter);
+  v1.use('/watchlist', watchlistRouter);
   v1.use('/watch-history', watchHistoryRouter);
   v1.use('/analytics', analyticsRouter);
   v1.use('/admin', adminRouter);

@@ -4,14 +4,24 @@ import { logger } from '../utils/logger.js';
 
 const { Pool } = pg;
 
+function normalizeConnectionString(raw: string): string {
+  // Silence pg v9 sslmode alias deprecation warning while preserving full TLS verification
+  if (raw.includes('sslmode=require') && !raw.includes('uselibpqcompat')) {
+    return raw.replace('sslmode=require', 'sslmode=verify-full');
+  }
+  return raw;
+}
+
+const connectionString = normalizeConnectionString(env.DATABASE_URL);
+
 export const pool = new Pool({
-  connectionString: env.DATABASE_URL,
+  connectionString,
   max: process.env.VERCEL ? 5 : env.PG_POOL_MAX,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 8_000,
   statement_timeout: env.PG_STATEMENT_TIMEOUT_MS,
-  ssl: env.DATABASE_URL.includes('sslmode=require') || env.DATABASE_URL.includes('neon.tech')
-    ? { rejectUnauthorized: false }
+  ssl: connectionString.includes('sslmode=') || connectionString.includes('neon.tech')
+    ? { rejectUnauthorized: true }
     : undefined,
 });
 

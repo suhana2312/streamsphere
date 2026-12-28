@@ -53,12 +53,15 @@ analyticsRouter.get('/recommendations', optionalAuth, async (req, res, next) => 
 
 analyticsRouter.get('/summary', requireAuth, requireRoles('content_editor', 'media_ops', 'subscription_support'), async (_req, res, next) => {
   try {
-    const [titles, assets, jobs, subs, sessions] = await Promise.all([
+    const [titles, assets, jobs, subs, sessions, users, payments, watch] = await Promise.all([
       pool.query("SELECT status, COUNT(*)::int AS count FROM content_titles GROUP BY status"),
       pool.query("SELECT status, COUNT(*)::int AS count FROM media_assets GROUP BY status"),
       pool.query("SELECT status, COUNT(*)::int AS count FROM processing_jobs GROUP BY status"),
       pool.query("SELECT p.code, s.status, COUNT(*)::int AS count FROM subscriptions s JOIN subscription_plans p ON p.id = s.plan_id GROUP BY p.code, s.status"),
       pool.query("SELECT COUNT(*)::int AS active_sessions FROM playback_sessions WHERE status = 'active' AND expires_at > NOW()"),
+      pool.query("SELECT COUNT(*)::int AS total_users FROM users"),
+      pool.query("SELECT COALESCE(SUM(amount_cents), 0)::int AS total_revenue_cents, COUNT(*)::int AS payment_count FROM payments WHERE status = 'succeeded'"),
+      pool.query("SELECT COALESCE(ROUND(SUM(position_seconds) / 60.0, 1), 0)::float AS total_watch_minutes, COALESCE(ROUND(AVG(completion_pct), 1), 0)::float AS avg_completion_pct FROM viewing_progress"),
     ]);
 
     sendSuccess(res, {
@@ -67,6 +70,11 @@ analyticsRouter.get('/summary', requireAuth, requireRoles('content_editor', 'med
       jobsByStatus: jobs.rows,
       subscriptionsByPlanAndStatus: subs.rows,
       activePlaybackSessions: sessions.rows[0]?.active_sessions ?? 0,
+      totalUsers: users.rows[0]?.total_users ?? 0,
+      totalRevenueCents: payments.rows[0]?.total_revenue_cents ?? 0,
+      totalPayments: payments.rows[0]?.payment_count ?? 0,
+      totalWatchMinutes: watch.rows[0]?.total_watch_minutes ?? 0,
+      averageCompletionPct: watch.rows[0]?.avg_completion_pct ?? 0,
     });
   } catch (err) {
     next(err);

@@ -47,6 +47,60 @@ assetsRouter.get('/', requireAuth, requireRoles('content_editor', 'media_ops'), 
   }
 });
 
+assetsRouter.get('/uploads', requireAuth, requireRoles('content_editor', 'media_ops'), async (_req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT u.*, ct.title AS content_title
+       FROM uploads u
+       JOIN media_assets ma ON ma.id = u.asset_id
+       JOIN content_titles ct ON ct.id = ma.content_id
+       ORDER BY u.created_at DESC
+       LIMIT 100`,
+    );
+    sendSuccess(res, result.rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+assetsRouter.get('/:assetId/thumbnails', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      'SELECT * FROM thumbnails WHERE asset_id = $1 ORDER BY is_primary DESC, created_at DESC',
+      [req.params.assetId],
+    );
+    sendSuccess(res, result.rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+assetsRouter.post('/:assetId/thumbnails', requireAuth, requireRoles('content_editor', 'media_ops'), async (req, res, next) => {
+  try {
+    const { assetId } = req.params;
+    const assetRes = await pool.query(
+      `SELECT ma.*, ct.title AS content_title FROM media_assets ma
+       JOIN content_titles ct ON ct.id = ma.content_id
+       WHERE ma.id = $1`,
+      [assetId],
+    );
+    const asset = assetRes.rows[0];
+    if (!asset) throw Errors.notFound('ASSET_NOT_FOUND', 'Media asset not found');
+    const dispatch = await dispatchMediaJob({
+      jobId: generateUuid(),
+      assetId: asset.id,
+      storageKey: asset.storage_key,
+      mimeType: asset.mime_type,
+      fileSizeBytes: Number(asset.file_size_bytes),
+      idempotencyKey: `thumb-${asset.id}-${Math.floor(Date.now() / 1000)}`,
+      profiles: ['480p'],
+    });
+    sendSuccess(res, { assetId, dispatch }, 201);
+  } catch (err) {
+    next(err);
+  }
+});
+
 assetsRouter.post(
   '/uploads/initiate',
   requireAuth,
@@ -104,6 +158,15 @@ assetsRouter.post(
       const asset = insertRes.rows[0];
       const upload = createPresignedUpload(storageKey, mimeType);
 
+      await pool.query(
+        `INSERT INTO uploads (
+           asset_id, user_id, storage_key, original_filename, mime_type,
+           expected_size_bytes, presigned_expires_at, status, idempotency_key
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'initiated', $8)
+         ON CONFLICT (idempotency_key) DO NOTHING`,
+        [asset.id, user.id, storageKey, originalFilename, mimeType, fileSizeBytes, upload.expiresAt, idempotencyKey],
+      );
+
       await recordAudit(pool, {
         actorUserId: user.id,
         actorRole: user.role,
@@ -137,6 +200,10 @@ assetsRouter.post(
           "UPDATE media_assets SET status = 'failed' WHERE id = $1 AND status IN ('pending_upload', 'uploaded')",
           [assetId],
         );
+        await pool.query(
+          "UPDATE uploads SET status = 'failed', error_message = 'Upload checksum verification failed (simulated)' WHERE asset_id = $1",
+          [assetId],
+        );
         throw Errors.badRequest('UPLOAD_INTEGRITY_FAILED', 'Upload checksum verification failed (simulated failure)');
       }
 
@@ -153,6 +220,11 @@ assetsRouter.post(
            WHERE id = $1
            RETURNING *`,
           [assetId, checksumSha256 ?? null, durationSeconds ?? null],
+        );
+        await client.query(
+          `UPDATE uploads SET status = 'verified', checksum_sha256 = COALESCE($2, checksum_sha256), completed_at = NOW()
+           WHERE asset_id = $1`,
+          [assetId, checksumSha256 ?? null],
         );
 
         const idempotencyKey = `job-full-${assetId}`;

@@ -384,3 +384,83 @@ authRouter.post('/devices/:deviceId/revoke', requireAuth, async (req, res, next)
     next(err);
   }
 });
+
+const UpdateProfileSchema = z.object({
+  displayName: z.string().min(2).max(100),
+});
+
+authRouter.patch('/me', requireAuth, validateBody(UpdateProfileSchema), async (req, res, next) => {
+  try {
+    const user = res.locals.user!;
+    const updated = await pool.query<{ id: string; email: string; display_name: string; role: UserRole }>(
+      'UPDATE users SET display_name = $2 WHERE id = $1 RETURNING id, email, display_name, role',
+      [user.id, req.body.displayName.trim()],
+    );
+    const row = updated.rows[0];
+    await recordAudit(pool, {
+      actorUserId: user.id,
+      actorRole: user.role,
+      action: 'auth.profile_updated',
+      resourceType: 'user',
+      resourceId: user.id,
+      requestId: res.locals.requestId,
+      outcome: 'succeeded',
+    });
+    sendSuccess(res, {
+      id: row.id,
+      email: row.email,
+      displayName: row.display_name,
+      role: row.role,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(10).max(128),
+});
+
+authRouter.post('/change-password', requireAuth, validateBody(ChangePasswordSchema), async (req, res, next) => {
+  try {
+    const user = res.locals.user!;
+    const { currentPassword, newPassword } = req.body;
+    const row = (await pool.query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [user.id])).rows[0];
+    if (!row || !(await verifyPassword(currentPassword, row.password_hash))) {
+      throw Errors.unauthorized('INVALID_CURRENT_PASSWORD', 'Current password is incorrect');
+    }
+    const newHash = await hashPassword(newPassword);
+    await withTransaction(async (client) => {
+      await client.query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, newHash]);
+      // Revoke all active refresh tokens upon password change
+      await client.query('UPDATE refresh_tokens SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL', [user.id]);
+      await recordAudit(client, {
+        actorUserId: user.id,
+        actorRole: user.role,
+        action: 'auth.password_changed',
+        resourceType: 'user',
+        resourceId: user.id,
+        requestId: res.locals.requestId,
+        outcome: 'succeeded',
+      });
+    });
+    sendSuccess(res, { changed: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.get('/devices', requireAuth, async (_req, res, next) => {
+  try {
+    const user = res.locals.user!;
+    const devices = await pool.query(
+      `SELECT id, device_key, device_name, device_type, last_seen_at, revoked_at, created_at
+       FROM devices WHERE user_id = $1 ORDER BY last_seen_at DESC`,
+      [user.id],
+    );
+    sendSuccess(res, devices.rows);
+  } catch (err) {
+    next(err);
+  }
+});

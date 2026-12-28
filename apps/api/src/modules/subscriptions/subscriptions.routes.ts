@@ -118,6 +118,19 @@ subscriptionsRouter.post('/checkout', requireAuth, validateBody(CheckoutSchema),
         ],
       );
 
+      await client.query(
+        `INSERT INTO payments (
+           user_id, subscription_id, plan_code, provider, external_checkout_id,
+           amount_cents, currency, status, description, metadata
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'succeeded', $8, $9::jsonb)`,
+        [
+          user.id, sub.id, plan.code, checkout.provider, checkout.checkoutId,
+          plan.monthly_price_cents, plan.currency,
+          `${plan.name} Monthly Subscription (Sandbox)`,
+          JSON.stringify({ externalSubId: checkout.externalSubId }),
+        ],
+      );
+
       await sendSandboxEmail(client, {
         recipient: user.email,
         subject: `StreamSphere subscription updated to ${plan.name}`,
@@ -266,6 +279,58 @@ subscriptionsRouter.post('/webhook', async (req, res, next) => {
   }
 });
 
+subscriptionsRouter.get('/payments', requireAuth, async (_req, res, next) => {
+  try {
+    const user = res.locals.user!;
+    const rows = await pool.query(
+      `SELECT id, plan_code, provider, external_checkout_id, amount_cents, currency, status, description, created_at
+       FROM payments WHERE user_id = $1 ORDER BY created_at DESC LIMIT 30`,
+      [user.id],
+    );
+    sendSuccess(res, rows.rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Support: search users by email or display name (Assessment 15)
+subscriptionsRouter.get('/support/users', requireAuth, requireRoles('subscription_support'), async (req, res, next) => {
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const params: unknown[] = [];
+    let where = '';
+    if (q) {
+      params.push(`%${q}%`);
+      where = `WHERE LOWER(u.email) ILIKE LOWER($1) OR LOWER(u.display_name) ILIKE LOWER($1)`;
+    }
+    const rows = await pool.query(
+      `SELECT u.id, u.email, u.display_name, u.role, u.created_at,
+              s.status AS subscription_status, p.code AS plan_code, p.tier_rank AS sub_tier_rank,
+              (SELECT e.tier_rank FROM entitlements e
+               WHERE e.user_id = u.id AND e.revoked_at IS NULL AND e.valid_until > NOW()
+               ORDER BY e.tier_rank DESC LIMIT 1) AS ent_tier_rank
+       FROM users u
+       LEFT JOIN LATERAL (
+         SELECT status, plan_id FROM subscriptions WHERE user_id = u.id ORDER BY created_at DESC LIMIT 1
+       ) s ON TRUE
+       LEFT JOIN subscription_plans p ON p.id = s.plan_id
+       ${where}
+       ORDER BY u.created_at DESC
+       LIMIT 30`,
+      params,
+    );
+    const enriched = rows.rows.map((r) => {
+      const subActive = r.subscription_status === 'active' || r.subscription_status === 'trialing';
+      const hasEnt = r.ent_tier_rank !== null && r.ent_tier_rank !== undefined;
+      const mismatchDetected = (subActive && !hasEnt) || (!subActive && hasEnt) || (subActive && hasEnt && Number(r.sub_tier_rank) !== Number(r.ent_tier_rank));
+      return { ...r, mismatchDetected };
+    });
+    sendSuccess(res, enriched);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Support endpoint to inspect & reconcile entitlement mismatches (Assessment 15)
 subscriptionsRouter.get('/support/users/:userId', requireAuth, requireRoles('subscription_support'), async (req, res, next) => {
   try {
@@ -286,6 +351,80 @@ subscriptionsRouter.get('/support/users/:userId', requireAuth, requireRoles('sub
       (activeSub && !activeEnt) || (!activeSub && activeEnt) || (activeSub && activeEnt && activeSub.tier_rank !== activeEnt.tier_rank),
     );
     sendSuccess(res, { subscriptions: subs.rows, entitlements: ents.rows, mismatchDetected });
+  } catch (err) {
+    next(err);
+  }
+});
+
+subscriptionsRouter.post('/support/users/:userId/reconcile', requireAuth, requireRoles('subscription_support'), async (req, res, next) => {
+  try {
+    const actor = res.locals.user!;
+    const { userId } = req.params;
+
+    const result = await withTransaction(async (client) => {
+      const activeSubRes = await client.query<{
+        id: string;
+        plan_code: string;
+        tier_rank: number;
+        max_resolution: string;
+        max_concurrent_streams: number;
+        current_period_start: string;
+        current_period_end: string;
+      }>(
+        `SELECT s.id, p.code AS plan_code, p.tier_rank, p.max_resolution, p.max_concurrent_streams,
+                s.current_period_start, s.current_period_end
+         FROM subscriptions s
+         JOIN subscription_plans p ON p.id = s.plan_id
+         WHERE s.user_id = $1 AND s.status IN ('trialing', 'active') AND s.current_period_end > NOW()
+         ORDER BY s.created_at DESC LIMIT 1`,
+        [userId],
+      );
+
+      // Revoke stale/mismatched entitlements
+      await client.query('UPDATE entitlements SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+
+      let restored = null;
+      if (activeSubRes.rows[0]) {
+        const s = activeSubRes.rows[0];
+        const entIns = await client.query(
+          `INSERT INTO entitlements (
+             user_id, subscription_id, entitlement_key, tier_rank,
+             max_resolution, max_concurrent_streams, valid_from, valid_until, source
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'support_reconcile')
+           RETURNING *`,
+          [userId, s.id, `plan:${s.plan_code}`, s.tier_rank, s.max_resolution, s.max_concurrent_streams, s.current_period_start, s.current_period_end],
+        );
+        restored = entIns.rows[0];
+      } else {
+        // No valid subscription: kill active sessions and blacklist JTIs
+        const sess = await client.query<{ token_jti: string }>(
+          `UPDATE playback_sessions SET status = 'revoked', ended_at = NOW(), end_reason = 'support_reconcile_expired'
+           WHERE user_id = $1 AND status = 'active' RETURNING token_jti`,
+          [userId],
+        );
+        for (const r of sess.rows) {
+          await client.query(
+            "INSERT INTO revoked_playback_jtis (jti, reason, expires_at) VALUES ($1, 'support_reconcile_expired', NOW() + INTERVAL '1 hour') ON CONFLICT DO NOTHING",
+            [r.token_jti],
+          );
+        }
+      }
+
+      await recordAudit(client, {
+        actorUserId: actor.id,
+        actorRole: actor.role,
+        action: 'subscription.entitlement_reconciled',
+        resourceType: 'user',
+        resourceId: userId,
+        requestId: res.locals.requestId,
+        outcome: 'succeeded',
+        details: { restoredEntitlement: Boolean(restored) },
+      });
+
+      return { reconciled: true, restoredEntitlement: restored };
+    });
+
+    sendSuccess(res, result);
   } catch (err) {
     next(err);
   }

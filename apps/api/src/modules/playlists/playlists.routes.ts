@@ -129,3 +129,31 @@ playlistsRouter.delete('/:id/items/:contentId', requireAuth, async (req, res, ne
     next(err);
   }
 });
+
+const ReorderSchema = z.object({
+  contentIds: z.array(z.string().uuid()).min(1).max(200),
+});
+
+playlistsRouter.post('/:id/reorder', requireAuth, validateBody(ReorderSchema), async (req, res, next) => {
+  try {
+    const user = res.locals.user!;
+    const playlistId = req.params.id;
+    const { contentIds } = req.body as { contentIds: string[] };
+
+    await withTransaction(async (client) => {
+      const own = await client.query('SELECT id FROM playlists WHERE id = $1 AND user_id = $2 FOR UPDATE', [playlistId, user.id]);
+      if (own.rowCount === 0) throw Errors.notFound('PLAYLIST_NOT_FOUND', 'Playlist not found or access denied');
+      for (let i = 0; i < contentIds.length; i++) {
+        await client.query(
+          'UPDATE playlist_items SET position = $3 WHERE playlist_id = $1 AND content_id = $2',
+          [playlistId, contentIds[i], i],
+        );
+      }
+      await client.query('UPDATE playlists SET updated_at = NOW() WHERE id = $1', [playlistId]);
+    });
+
+    sendSuccess(res, { reordered: true, playlistId });
+  } catch (err) {
+    next(err);
+  }
+});

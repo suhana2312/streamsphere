@@ -340,19 +340,28 @@ playbackRouter.post(
           throw Errors.forbidden('SESSION_EXPIRED', 'Playback session has expired or been revoked');
         }
 
-        // Re-check entitlement on heartbeat to cut off expired subscriptions mid-stream
+        // Re-check live entitlement AND subscription status on heartbeat to cut off expired/canceled subs immediately
         const entRes = await client.query(
-          `SELECT id FROM entitlements e
-           WHERE e.user_id = $1 AND e.revoked_at IS NULL AND e.valid_until > NOW()
+          `SELECT e.id FROM entitlements e
+           LEFT JOIN subscriptions s ON s.id = e.subscription_id
+           WHERE e.user_id = $1
+             AND e.revoked_at IS NULL
+             AND e.valid_from <= NOW()
+             AND e.valid_until > NOW()
+             AND (s.id IS NULL OR s.status IN ('trialing', 'active'))
            LIMIT 1`,
           [user.id],
         );
         if (entRes.rowCount === 0) {
           await client.query(
+            "INSERT INTO revoked_playback_jtis (jti, reason, expires_at) VALUES ($1, 'entitlement_expired_heartbeat', NOW() + INTERVAL '1 hour') ON CONFLICT DO NOTHING",
+            [sess.token_jti],
+          );
+          await client.query(
             "UPDATE playback_sessions SET status = 'revoked', ended_at = NOW(), end_reason = 'entitlement_expired' WHERE id = $1",
             [sessionId],
           );
-          throw Errors.forbidden('SUBSCRIPTION_EXPIRED', 'Subscription expired during playback');
+          throw Errors.forbidden('SUBSCRIPTION_EXPIRED', 'Subscription expired or inactive during playback');
         }
 
         const nextExpiry = new Date(Date.now() + env.PLAYBACK_SESSION_IDLE_TTL_SECONDS * 1000);
