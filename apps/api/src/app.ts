@@ -35,7 +35,8 @@ export function createApp() {
     app.set('trust proxy', 1);
   }
 
-  const helmetFn = ((helmet as unknown as { default?: typeof helmet }).default ?? helmet) as typeof helmet;
+  const helmetFn = ((helmet as unknown as { default?: (...args: any[]) => express.RequestHandler }).default ??
+    (helmet as unknown as (...args: any[]) => express.RequestHandler));
   app.use(helmetFn({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(
     cors({
@@ -58,7 +59,8 @@ export function createApp() {
   app.use(requestContext);
 
   // Rate limit auth endpoints strictly
-  const rateLimitFn = ((rateLimit as unknown as { default?: typeof rateLimit }).default ?? rateLimit) as typeof rateLimit;
+  const rateLimitFn = ((rateLimit as unknown as { default?: (...args: any[]) => express.RequestHandler }).default ??
+    (rateLimit as unknown as (...args: any[]) => express.RequestHandler));
   const authLimiter = rateLimitFn({
     windowMs: 60_000,
     max: env.NODE_ENV === 'test' ? 500 : 30,
