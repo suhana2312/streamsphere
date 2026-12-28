@@ -62,12 +62,12 @@ jobs:
       - name: Install FFmpeg & Python deps
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-          pip install -r services/media-python/requirements.txt
+          pip install -r services/media-python/requirements.txt pytest
       - name: Run pytest suite
         working-directory: services/media-python
         env:
           PYTHONPATH: .
-        run: pytest tests -v
+        run: python -m pytest tests -v
       - name: Run media & recommendation benchmark
         working-directory: services/media-python
         run: python benchmarks/run_benchmarks.py
