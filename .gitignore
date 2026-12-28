@@ -1,0 +1,36 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+!infra/nginx/certs/.gitkeep
+
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Builds & caches
+.next/
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+
+# Local sandbox storage & logs
+storage/
+logs/
+*.log
+*.bak
+*.dump
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

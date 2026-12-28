@@ -1,0 +1,25 @@
+{
+  "name": "streamsphere-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StreamSphere — Video Content, Playback Entitlements & Subscription Platform (Project 14)",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace apps/api run dev",
+    "dev:web": "npm --workspace apps/web run dev",
+    "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
+    "test:api": "npm --workspace apps/api run test",
+    "test:web": "npm --workspace apps/web run test",
+    "test:e2e": "npm --workspace apps/web run test:e2e",
+    "test:python": "python -m pytest services/media-python/tests -v",
+    "db:migrate": "npm --workspace apps/api run db:migrate",
+    "db:seed": "npm --workspace apps/api run db:seed",
+    "lint": "npm --workspace apps/api run lint && npm --workspace apps/web run lint"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
