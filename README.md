@@ -127,3 +127,6 @@ cd apps/web && npm run test:e2e
 - Payment checkout (`PAYMENT_PROVIDER=sandbox`) and email notifications (`EMAIL_PROVIDER=sandbox`) are simulated sandboxes using synthetic data.
 - Browser video playback uses a public sample MP4 stream after passing server-side entitlement authorization and HMAC signed token issuance.
 - Local runs without `ffmpeg`/`ffprobe` binaries generate real Pillow JPEG thumbnails and deterministic metadata explicitly labeled `"engine": "synthetic_sandbox"`. The Docker container (`services/media-python/Dockerfile`) installs full `ffmpeg`.
+
+## Maintainer
+- **Suhana Krishna** ([@suhana2312](https://github.com/suhana2312))

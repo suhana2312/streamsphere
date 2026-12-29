@@ -1,7 +1,7 @@
 # Code Owners for Protected Branches (Assessment 10)
-* @streamsphere-leads
-/db/migrations/ @database-reviewers @security-reviewers
-/apps/api/src/modules/playback/ @security-reviewers
-/apps/api/src/modules/auth/ @security-reviewers
-/infra/ @platform-ops
-/.github/ @platform-ops
+* @suhana2312
+/db/migrations/ @suhana2312
+/apps/api/src/modules/playback/ @suhana2312
+/apps/api/src/modules/auth/ @suhana2312
+/infra/ @suhana2312
+/.github/ @suhana2312

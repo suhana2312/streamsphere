@@ -3,6 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "description": "StreamSphere — Video Content, Playback Entitlements & Subscription Platform (Project 14)",
+  "author": "Suhana Krishna <krishnasuhana2316@gmail.com>",
+  "homepage": "https://streamsphere-web-delta.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suhana2312/streamsphere.git"
+  },
   "workspaces": [
     "apps/api",
     "apps/web"
